@@ -1,5 +1,9 @@
 # [GitHub Desktop](https://desktop.github.com)
 
+> **This is Lab Desktop**, a fork of GitHub Desktop for computers that
+> several people share. See [FORK.md](FORK.md) for what's different. The rest
+> of this README is GitHub Desktop's.
+
 [GitHub Desktop](https://desktop.github.com/) is an open-source [Electron](https://www.electronjs.org/)-based
 GitHub app. It is written in [TypeScript](https://www.typescriptlang.org) and
 uses [React](https://reactjs.org/).

@@ -1,0 +1,137 @@
+# Lab Desktop
+
+Lab Desktop is a fork of [GitHub Desktop](https://github.com/desktop/desktop)
+for computers that several people share under one Windows account, such as
+a lab PC. Each person picks who they are before committing, so every commit
+is credited to the right person on GitHub, while pushing and pulling keep
+using the one account that's signed in.
+
+It's based on GitHub Desktop 3.7.3-beta1 (`release-3.7.3-beta1`), whose
+"managed commit identity" code gives Desktop one place to supply the name
+and email for every Git command it runs.
+
+## How the committer picker works
+
+Turn it on in **File ▸ Options ▸ Git ▸ Author ▸ Shared computer** and add
+the people who use the computer. Then, in the Changes tab:
+
+- The avatar next to the commit summary shows who is committing. Click it to
+  choose a person, or to add or edit people.
+- A line above the commit button says **Committing as Alice**, or asks
+  someone to choose. The commit button stays disabled until someone is
+  chosen.
+
+Desktop passes the chosen name and email to Git as the author and committer
+of every operation that writes commits: commits, amends, merges,
+cherry-picks, reverts, rebases, squashes and Copilot commits. It does this
+with environment variables on each Git process, so it never changes the
+global or repository Git configuration, and other apps on the computer are
+unaffected.
+
+While nobody is chosen, Git refuses to write commits, merge commits, tags or
+any other object that carries a name, and Desktop explains how to choose.
+Fetching, pushing, fast-forward pulls, switching and renaming branches and
+undoing commits still work. Stashing also works, because stash entries never
+leave the computer.
+
+The chosen person is forgotten:
+
+- when the app starts, so every session begins with nobody chosen
+- after a period with no keyboard or mouse input on the computer (15 minutes
+  by default; configurable, or never)
+- when the screen locks or the computer sleeps (on by default)
+- after each commit, if you turn that on
+
+### Choosing email addresses
+
+GitHub links a commit to an account only by its email address. Use an
+address that's verified on the person's GitHub account, or their GitHub
+no-reply address, `ID+username@users.noreply.github.com`, shown at
+<https://github.com/settings/emails>.
+
+### What it doesn't do
+
+The picker records who should get credit; it doesn't prove who wrote a
+commit. Anyone at the computer can choose anyone, as with plain Git. If you
+need an audit trail, use per-person commit signing.
+
+Pushing and pulling use the signed-in account, so GitHub's activity view
+shows that account as the pusher. GitHub's Terms of Service say a login may
+only be used by one person; consider whether a shared account suits your
+organization, or have each person sign in and assign repositories to
+accounts, which this version of Desktop also supports.
+
+## Differences from GitHub Desktop
+
+- **Committer picker**: `app/src/lib/committers.ts`,
+  `app/src/lib/stores/committer-store.ts`, `app/src/ui/committers/` and
+  `app/src/ui/preferences/committer-settings.tsx`, with small hooks in
+  `managed-commit-identity.ts`, `git/core.ts`, `git/spawn.ts`,
+  `ui/changes/commit-message.tsx`, `ui/preferences/`, `ui/index.tsx` and
+  the main process (screen lock and idle time).
+- **Name and icons**: the product is named Lab Desktop and installs as
+  `LabDesktop`, so it can sit beside GitHub Desktop with its own settings.
+  GitHub's logos are replaced by an original icon; see
+  [script/icons/README.md](script/icons/README.md).
+- **No automatic updates**: GitHub's update feed would replace this fork
+  with GitHub Desktop, so builds don't check for updates. To use an update
+  feed of your own, set `DESKTOP_UPDATES_URL` when building.
+- **No usage data**: GitHub Desktop sends usage stats to GitHub's telemetry
+  service. This fork sends them only if you set `DESKTOP_USAGE_STATS_ENDPOINT`
+  when building, the same way upstream already handles error reports
+  (`DESKTOP_ERROR_REPORTING_ENDPOINT`).
+
+## Building on Windows
+
+You need Node.js 22.12 or later, npm 11.17 or later, Python 3, and Visual
+Studio Build Tools with the C++ workload. The native modules compile from
+source during installation.
+
+```shellsession
+$ npx npm@11 ci
+$ npx npm@11 run build:dev
+$ npx npm@11 start
+```
+
+`npx npm@11` runs a current npm without changing the one installed with
+Node. If Python isn't on your `PATH`, point node-gyp at it for the install,
+for example `$env:npm_config_python = "C:\path\to\python.exe"` in PowerShell.
+
+Making an installer (`npm run build:prod`, then `npm run package` with
+`RELEASE_CHANNEL=production`) hasn't been tried in this fork yet. Builds use
+GitHub Desktop's development OAuth app for signing in unless you set
+`DESKTOP_OAUTH_CLIENT_ID` and `DESKTOP_OAUTH_CLIENT_SECRET`; for anything
+beyond testing, register your own OAuth app on GitHub.
+
+## Updating from GitHub Desktop
+
+The `upstream` remote points at desktop/desktop. To move to a newer release:
+
+```shellsession
+$ git fetch upstream --tags
+$ git merge release-<version>
+```
+
+The fork's changes are kept small and in separate files where possible so
+that merges stay easy. Check the files listed above after each merge, and
+run `npm test -- app/test/unit/committers-test.ts app/test/unit/git/committers-test.ts`.
+
+## Known gaps
+
+- About 125 messages in the app still say "GitHub Desktop".
+- Creating a repository while nobody is chosen creates it without its
+  initial commit; choose who's committing, then commit the files.
+- macOS builds need `Assets.car` regenerated with Xcode; see
+  [script/icons/README.md](script/icons/README.md).
+- The app still registers GitHub Desktop's `x-github-client` and
+  sign-in URL protocols, so with both apps installed, links from GitHub.com
+  and the sign-in callback may open either one.
+
+## License
+
+GitHub Desktop is released under the [MIT license](LICENSE), and so is this
+fork; keep the original copyright notice. The MIT grant doesn't cover
+GitHub's trademarks or logos, which is why this fork has its own name and
+icon. Git and the Git logo are trademarks of Software Freedom Conservancy;
+the Git trademark policy doesn't allow using the Git logo as another
+product's icon, so it isn't used here either.
