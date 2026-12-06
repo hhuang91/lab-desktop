@@ -151,8 +151,25 @@ export function getUpdatesURL() {
 
 export function shouldMakeDelta() {
   // Only production and beta channels include deltas. Test releases aren't
-  // necessarily sequential so deltas wouldn't make sense.
-  return ['production', 'beta'].includes(getChannel())
+  // necessarily sequential so deltas wouldn't make sense. Deltas are made
+  // against the previous release on the update feed, so builds without one
+  // can't make them.
+  return (
+    ['production', 'beta'].includes(getChannel()) && getUpdatesURL().length > 0
+  )
+}
+
+/**
+ * The icon Windows shows for the app in its list of installed apps. The
+ * installer downloads it from this URL; GitHub Desktop's points at GitHub's
+ * logo, so this fork's points at its own icon unless
+ * DESKTOP_INSTALLER_ICON_URL names another.
+ */
+export function getInstallerIconURL() {
+  return (
+    process.env.DESKTOP_INSTALLER_ICON_URL?.trim() ||
+    'https://raw.githubusercontent.com/hhuang91/lab-desktop/main/app/static/logos/prod/icon-logo.ico'
+  )
 }
 
 /**
