@@ -97,11 +97,21 @@ $ npx npm@11 start
 Node. If Python isn't on your `PATH`, point node-gyp at it for the install,
 for example `$env:npm_config_python = "C:\path\to\python.exe"` in PowerShell.
 
-Making an installer (`npm run build:prod`, then `npm run package` with
-`RELEASE_CHANNEL=production`) hasn't been tried in this fork yet. Builds use
-GitHub Desktop's development OAuth app for signing in unless you set
-`DESKTOP_OAUTH_CLIENT_ID` and `DESKTOP_OAUTH_CLIENT_SECRET`; for anything
-beyond testing, register your own OAuth app on GitHub.
+To make the Windows installer, set `RELEASE_CHANNEL=production`, then run
+`npx npm@11 run build:prod` and `npx npm@11 run package`. The installer,
+`dist/LabDesktopSetup-x64.exe`, isn't code-signed, so Windows warns before
+running it.
+
+### Signing in
+
+Builds sign in through GitHub Desktop's development OAuth app unless you set
+`DESKTOP_OAUTH_CLIENT_ID` and `DESKTOP_OAUTH_CLIENT_SECRET` when building.
+Organizations that restrict third-party OAuth apps don't allow that app, so
+their private repositories look as if they don't exist: "The repository does
+not seem to exist anymore." Don't ask for it to be approved, because its
+secret is published in GitHub Desktop's source. Instead, use SSH remotes,
+which don't depend on the app's sign-in, or register your own OAuth app and
+have the organization approve it.
 
 ## Updating from GitHub Desktop
 
