@@ -1,19 +1,17 @@
 {
   "name": "desktop",
-  "productName": "GitHub Desktop",
-  "bundleID": "com.github.GitHubClient",
-  "companyName": "GitHub, Inc.",
+  "productName": "Lab Desktop",
+  "bundleID": "org.example.LabDesktop",
+  "companyName": "Lab Desktop contributors",
   "version": "3.7.3-beta1",
   "main": "./main.js",
   "repository": {
     "type": "git",
     "url": "https://github.com/desktop/desktop.git"
   },
-  "description": "Simple collaboration from your desktop",
+  "description": "A Git client for shared computers, based on GitHub Desktop",
   "author": {
-    "name": "GitHub, Inc.",
-    "email": "opensource+desktop@github.com",
-    "url": "https://desktop.github.com/"
+    "name": "Lab Desktop contributors"
   },
   "license": "MIT",
   "allowScripts": {

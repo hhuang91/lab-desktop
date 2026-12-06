@@ -59,6 +59,9 @@ declare const __ERROR_REPORTING_ENDPOINT__: string | undefined
 /** The URL for non-fatal exception reports. */
 declare const __NON_FATAL_ERROR_REPORTING_ENDPOINT__: string | undefined
 
+/** The URL for usage stats; when undefined, usage stats aren't sent. */
+declare const __USAGE_STATS_ENDPOINT__: string | undefined
+
 /**
  * The currently executing process kind, this is specific to desktop
  * and identifies the processes that we have.

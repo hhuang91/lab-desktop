@@ -67,8 +67,8 @@ type PullRequestReviewStatFieldSuffix =
 type PullRequestReviewStatField =
   `pullRequestReview${PullRequestReviewStatFieldInfix}${PullRequestReviewStatFieldSuffix}`
 
-const StatsEndpoint =
-  'https://cafe.github.com/twirp/clientappsfe.observability.v1.TelemetryAPI/RecordEvents'
+/** Where usage stats go; undefined unless the build sets one. */
+const StatsEndpoint = __USAGE_STATS_ENDPOINT__
 
 /** The URL to the stats samples page. */
 export const SamplesURL =
@@ -718,6 +718,10 @@ export function buildStatsPayload(body: StatsPayload): ITelemetryPayload {
 }
 
 const defaultPostImplementation = (body: StatsPayload) => {
+  // Builds without a usage stats endpoint acknowledge reports and drop them.
+  if (StatsEndpoint === undefined) {
+    return Promise.resolve(new Response(null, { status: 204 }))
+  }
   return fetch(StatsEndpoint, {
     method: 'POST',
     headers: {

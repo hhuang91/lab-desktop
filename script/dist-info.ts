@@ -94,8 +94,13 @@ export function getWindowsDeltaNugetPackagePath() {
   )
 }
 
+/**
+ * The Windows executable, install folder and Squirrel package name. Distinct
+ * from GitHub Desktop's, so both can be installed side by side. Keep it in
+ * step with the app user model ID set in app/src/main-process/main.ts.
+ */
 export function getWindowsIdentifierName() {
-  return 'GitHubDesktop'
+  return 'LabDesktop'
 }
 
 export function getBundleSizes() {
@@ -135,13 +140,13 @@ export function getDistArchitecture(): 'arm64' | 'x64' {
   return 'x64'
 }
 
+/**
+ * The update feed, or an empty string for none. GitHub's feed would replace
+ * this fork with GitHub Desktop, so builds don't check for updates unless
+ * DESKTOP_UPDATES_URL names a feed of your own when building.
+ */
 export function getUpdatesURL() {
-  // It is also possible to use a `x64/` path, but for now we'll leave the
-  // original URL without architecture in it (which will still work for
-  // compatibility reasons) in case anything goes wrong until we have everything
-  // sorted out.
-  const architecturePath = getDistArchitecture() === 'arm64' ? 'arm64/' : ''
-  return `https://central.github.com/api/deployments/desktop/desktop/${architecturePath}latest?version=${version}&env=${getChannel()}`
+  return process.env.DESKTOP_UPDATES_URL?.trim() ?? ''
 }
 
 export function shouldMakeDelta() {

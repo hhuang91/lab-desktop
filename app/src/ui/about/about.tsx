@@ -88,10 +88,16 @@ class UpdateInfo extends React.Component<IUpdateInfoProps> {
  * running application such as name and version.
  */
 export class About extends React.Component<IAboutProps> {
+  /** Whether this build has an update feed. See getUpdatesURL in script/dist-info.ts. */
+  private get hasUpdateFeed() {
+    return __UPDATES_URL__.length > 0
+  }
+
   private get canCheckForUpdates() {
     return (
-      __RELEASE_CHANNEL__ !== 'development' ||
-      this.props.allowDevelopment === true
+      this.hasUpdateFeed &&
+      (__RELEASE_CHANNEL__ !== 'development' ||
+        this.props.allowDevelopment === true)
     )
   }
 
@@ -144,6 +150,15 @@ export class About extends React.Component<IAboutProps> {
   private renderUpdateDetails() {
     if (__LINUX__) {
       return null
+    }
+
+    if (!this.hasUpdateFeed) {
+      return (
+        <p>
+          This build doesn’t check for updates. Install new versions the same
+          way this one was installed.
+        </p>
+      )
     }
 
     if (!this.canCheckForUpdates) {
@@ -228,7 +243,8 @@ export class About extends React.Component<IAboutProps> {
   }
 
   private renderBetaLink() {
-    if (__RELEASE_CHANNEL__ === 'beta') {
+    // The beta channel is GitHub Desktop's, which this build can't update to.
+    if (__RELEASE_CHANNEL__ === 'beta' || !this.hasUpdateFeed) {
       return
     }
 
@@ -265,12 +281,7 @@ export class About extends React.Component<IAboutProps> {
         {this.renderUpdateErrors()}
         <DialogContent>
           <Row className="logo">
-            <img
-              src={DesktopLogo}
-              alt="GitHub Desktop"
-              width="64"
-              height="64"
-            />
+            <img src={DesktopLogo} alt={name} width="64" height="64" />
           </Row>
           <h1 id={titleId}>About {name}</h1>
           <p className="no-padding">

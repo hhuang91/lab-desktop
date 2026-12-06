@@ -106,7 +106,7 @@ function packageWindows() {
     setupMsi: getWindowsInstallerName(),
   }
 
-  if (shouldMakeDelta()) {
+  if (shouldMakeDelta() && getUpdatesURL().length > 0) {
     const url = new URL(getUpdatesURL())
     // Make sure Squirrel.Windows isn't affected by partially or completely
     // disabled releases.

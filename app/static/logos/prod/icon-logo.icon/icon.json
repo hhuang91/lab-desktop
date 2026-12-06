@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.56772,0.25840,0.76000,1.00000",
-      "srgb:0.35121,0.06360,0.53000,1.00000"
+      "srgb:0.07843,0.72157,0.65098,1.00000",
+      "srgb:0.05882,0.29804,0.36078,1.00000"
     ],
     "orientation" : {
       "start" : {
@@ -32,8 +32,8 @@
               }
             }
           ],
-          "image-name" : "1 – Layer 3.svg",
-          "name" : "octocat"
+          "image-name" : "commits.svg",
+          "name" : "commits"
         }
       ],
       "name" : "foreground",

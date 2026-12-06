@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Foreground layer for the macOS Icon Composer bundle: a single-colour glyph. -->
+  <path d="M168 512H198M346 512H438M586 512H678M826 512H856" stroke="#FFFFFF" stroke-width="52" stroke-linecap="round" fill="none"/>
+  <circle cx="272" cy="512" r="74" fill="none" stroke="#FFFFFF" stroke-width="44"/>
+  <circle cx="512" cy="512" r="74" fill="none" stroke="#FFFFFF" stroke-width="44"/>
+  <circle cx="752" cy="512" r="74" fill="none" stroke="#FFFFFF" stroke-width="44"/>
+</svg>

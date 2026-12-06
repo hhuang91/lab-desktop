@@ -53,6 +53,11 @@ export function getReplacements() {
     __NON_FATAL_ERROR_REPORTING_ENDPOINT__: optionalStringReplacement(
       process.env.DESKTOP_NON_FATAL_ERROR_REPORTING_ENDPOINT
     ),
+    // GitHub's telemetry service is for GitHub Desktop, so this fork sends no
+    // usage stats unless a build names an endpoint of its own.
+    __USAGE_STATS_ENDPOINT__: optionalStringReplacement(
+      process.env.DESKTOP_USAGE_STATS_ENDPOINT
+    ),
     __SHA__: s(getSHA()),
     'process.platform': s(process.platform),
     'process.env.NODE_ENV': s(process.env.NODE_ENV || 'development'),

@@ -192,10 +192,13 @@ async function packageApp() {
   }
 
   const iconPath = getIconDirectory()
+  // The compiled macOS asset catalog. Only macOS builds need it, and only Xcode
+  // can make it: see script/icons/README.md.
   const assetsCarPath = join(iconPath, 'Assets.car')
+  const isMacOSBuild = process.platform === 'darwin'
   assert(
-    existsSync(assetsCarPath),
-    `Unable to find Assets.car at ${assetsCarPath}`
+    !isMacOSBuild || existsSync(assetsCarPath),
+    `Unable to find Assets.car at ${assetsCarPath}. Run script/build-icon-assets.sh on a Mac with Xcode.`
   )
 
   return packager({
@@ -210,7 +213,7 @@ async function packageApp() {
       iconPath,
       process.platform === 'darwin' ? 'icon-logo-legacy.icns' : 'icon-logo'
     ),
-    extraResource: [assetsCarPath],
+    extraResource: isMacOSBuild ? [assetsCarPath] : [],
     dir: outRoot,
     overwrite: true,
     tmpdir: false,
@@ -222,7 +225,7 @@ async function packageApp() {
       new RegExp('/\\.git($|/)'),
       new RegExp('/node_modules/\\.bin($|/)'),
     ],
-    appCopyright: `Copyright © ${new Date().getFullYear()} GitHub, Inc.`,
+    appCopyright: `Copyright © ${new Date().getFullYear()} GitHub, Inc. and Lab Desktop contributors`,
 
     // macOS
     appBundleId: getBundleID(),
