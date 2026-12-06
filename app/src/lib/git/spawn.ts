@@ -33,7 +33,7 @@ export const spawnGit = (
           ...options,
           env: {
             ...(gitCommandNeedsIdentity(args)
-              ? getManagedCommitEnvironment(path, options?.env)
+              ? getManagedCommitEnvironment(path, options?.env, args)
               : {}),
             ...options?.env,
             ...trampolineEnv,

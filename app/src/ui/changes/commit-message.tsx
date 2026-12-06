@@ -87,6 +87,13 @@ import { CSSTransition } from 'react-transition-group'
 import { CopilotCommitPanel } from './copilot-commit-panel'
 import { CommitIdentityMode } from '../../lib/managed-commit-identity'
 import { getRepositoryAccountIdentity } from '../../models/repository'
+import { Disposable } from 'event-kit'
+import { CommitterStore } from '../../lib/stores/committer-store'
+import { CommitterStoreContext } from '../committers/committer-store-context'
+import {
+  CommitterNotice,
+  CommitterPicker,
+} from '../committers/committer-picker'
 
 /** Duration (in milliseconds) of the transition between commit modes */
 const CommitModeTransitionDuration = 300
@@ -373,6 +380,11 @@ export class CommitMessage extends React.Component<
   ICommitMessageProps,
   ICommitMessageState
 > {
+  public static contextType = CommitterStoreContext
+
+  private committerPickerRef = React.createRef<CommitterPicker>()
+  private committerStoreSubscription: Disposable | null = null
+
   private descriptionComponent: AutocompletingTextArea | null = null
 
   private wrapperRef = React.createRef<HTMLDivElement>()
@@ -419,11 +431,15 @@ export class CommitMessage extends React.Component<
     props.onPersistCommitMessage?.(state.commitMessage)
     window.removeEventListener('keydown', this.onKeyDown)
     this.onDescriptionTextAreaRef(null)
+    this.committerStoreSubscription?.dispose()
+    this.committerStoreSubscription = null
   }
 
   public async componentDidMount() {
     this.mounted = true
     window.addEventListener('keydown', this.onKeyDown)
+    this.committerStoreSubscription =
+      this.committerStore?.onDidUpdate(this.onCommitterStoreUpdated) ?? null
     if (this.props.focusCommitMessage) {
       this.focusSummary()
     }
@@ -762,8 +778,31 @@ export class CommitMessage extends React.Component<
     )
   }
 
+  /** The shared-computer committer picker's store, when the app provides one. */
+  private get committerStore(): CommitterStore | null {
+    return this.context as CommitterStore | null
+  }
+
+  /** Whether the committer picker is on and nobody has been chosen yet. */
+  private get isWaitingForCommitter() {
+    return this.committerStore?.getState().kind === 'nobody'
+  }
+
+  private onCommitterStoreUpdated = () => {
+    if (this.mounted) {
+      this.forceUpdate()
+      // Repository rules check the commit author's email, so read it again.
+      this.props.onRefreshAuthor()
+    }
+  }
+
+  private onChooseCommitter = () => {
+    this.committerPickerRef.current?.open()
+  }
+
   private canCreateCopilotAssistedCommits() {
     return (
+      !this.isWaitingForCommitter &&
       this.isCopilotCommitMode &&
       this.isCopilotAssistedCommitAvailable &&
       this.props.repositoryMutationBlocked !== true &&
@@ -961,6 +1000,7 @@ export class CommitMessage extends React.Component<
     timer.done()
 
     if (commitCreated) {
+      this.committerStore?.onCommitCreated()
       this.props.onSuccessfulCommitCreated?.()
       this.clearCommitMessage()
     }
@@ -1106,6 +1146,24 @@ export class CommitMessage extends React.Component<
   private renderAvatar() {
     const { commitAuthor, repository } = this.props
     const { gitHubRepository } = repository
+
+    const committerStore = this.committerStore
+    if (
+      committerStore !== null &&
+      committerStore.getState().kind !== 'disabled'
+    ) {
+      return (
+        <CommitterPicker
+          ref={this.committerPickerRef}
+          store={committerStore}
+          accounts={this.props.accounts}
+          endpoint={gitHubRepository?.endpoint ?? null}
+          isActive={!this.isCopilotCommitMode}
+          onManageCommitters={this.onOpenGitSettings}
+        />
+      )
+    }
+
     const avatarUser: IAvatarUser | undefined =
       commitAuthor !== null
         ? getAvatarUserFromAuthor(commitAuthor, gitHubRepository)
@@ -2027,6 +2085,10 @@ export class CommitMessage extends React.Component<
       return this.getButtonTitle()
     }
 
+    if (this.isWaitingForCommitter) {
+      return 'Choose who’s committing first'
+    }
+
     const isSummaryBlank = isEmptyOrWhitespace(this.summaryOrPlaceholder)
     if (isSummaryBlank) {
       return `A commit summary is required to commit`
@@ -2086,6 +2148,8 @@ export class CommitMessage extends React.Component<
     const tooltip = isCopilotCommitMode
       ? buttonEnabled
         ? `${this.getButtonTitle()} with Copilot`
+        : this.isWaitingForCommitter
+        ? 'Choose who’s committing first'
         : this.hasCommitAuthorRuleFailure
         ? "Your commit author email does not meet this repository's rules."
         : anyFilesSelected || allowEmptyCommit
@@ -2133,7 +2197,26 @@ export class CommitMessage extends React.Component<
       (this.canCommit() || this.canAmend()) &&
       !isSummaryBlank &&
       !this.isBusy &&
+      !this.isWaitingForCommitter &&
       this.props.repositoryMutationBlocked !== true
+    )
+  }
+
+  private renderCommitterNotice() {
+    const committerStore = this.committerStore
+    if (
+      committerStore === null ||
+      committerStore.getState().kind === 'disabled'
+    ) {
+      return null
+    }
+
+    return (
+      <CommitterNotice
+        selected={committerStore.getSelected()}
+        isDisabled={this.isCopilotCommitMode}
+        onChoose={this.onChooseCommitter}
+      />
     )
   }
 
@@ -2423,6 +2506,7 @@ export class CommitMessage extends React.Component<
         {this.renderAmendCommitNotice()}
         {this.renderBranchProtectionsRepoRulesCommitWarning()}
 
+        {this.renderCommitterNotice()}
         {this.renderSubmitButton()}
         {this.renderCommitProgress()}
         <span className="sr-only" aria-live="polite" aria-atomic="true">

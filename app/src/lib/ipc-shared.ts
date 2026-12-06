@@ -66,6 +66,8 @@ export type RequestChannels = {
   ) => void
   focus: () => void
   blur: () => void
+  /** The screen locked or the computer is going to sleep. */
+  'workstation-locked': () => void
   'update-accounts': (accounts: ReadonlyArray<EndpointToken>) => void
   'resolve-image-token': (
     requestId: number,
@@ -118,6 +120,8 @@ export type RequestResponseChannels = {
     addSpellCheckMenu: boolean
   ) => Promise<ReadonlyArray<number> | null>
   'is-window-focused': () => Promise<boolean>
+  /** Seconds since the last keyboard or mouse input anywhere on the computer. */
+  'get-system-idle-time': () => Promise<number>
   'open-external': (path: string) => Promise<boolean>
   'is-in-application-folder': () => Promise<boolean | null>
   'move-to-applications-folder': () => Promise<void>

@@ -85,6 +85,12 @@ export const executeMenuItemById = sendProxy('execute-menu-item-by-id', 1)
  */
 export const isWindowFocused = invokeProxy('is-window-focused', 0)
 
+/**
+ * Ask the main process how many seconds the computer has gone without
+ * keyboard or mouse input.
+ */
+export const getSystemIdleTime = invokeProxy('get-system-idle-time', 0)
+
 /** Tell the main process to focus on the main window. */
 export const focusWindow = sendProxy('focus-window', 0)
 

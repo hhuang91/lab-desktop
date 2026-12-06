@@ -1,6 +1,7 @@
 import { Account, getAccountKey, IAccountIdentity } from '../models/account'
 import { lookupPreferredEmail } from './email'
 import { gitAuthorNameIsValid } from '../ui/lib/identifier-rules'
+import { getCommitterEnvironment } from './committers'
 
 /** Whether Git configuration or Desktop's account identities supply authorship. */
 export type CommitIdentityMode = 'git' | 'desktop'
@@ -130,11 +131,15 @@ export function setCommitIdentityProvider(provider: CommitIdentityProvider) {
 
 /**
  * Identity variables for Desktop's child processes; never modify process.env or Git config.
- * A complete caller-supplied identity, including explicit undefined keys, takes precedence.
+ * A complete caller-supplied identity, including explicit undefined keys, takes precedence,
+ * then the shared-computer committer picker, then the managed account identity.
+ *
+ * @param args The Git arguments, when known.
  */
 export function getManagedCommitEnvironment(
   path: string,
-  environment?: Readonly<Record<string, string | undefined>>
+  environment?: Readonly<Record<string, string | undefined>>,
+  args?: ReadonlyArray<string>
 ): Record<string, string | undefined> {
   if (
     environment !== undefined &&
@@ -146,6 +151,10 @@ export function getManagedCommitEnvironment(
     ].every(key => Object.prototype.hasOwnProperty.call(environment, key))
   ) {
     return {}
+  }
+  const committerEnvironment = getCommitterEnvironment(args)
+  if (committerEnvironment !== undefined) {
+    return committerEnvironment
   }
   const identity = identityProvider(path)
   if (identity === undefined) {

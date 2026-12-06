@@ -64,6 +64,9 @@ interface IGitProps {
   readonly enableGitHookEnv: boolean
   readonly cacheGitHookEnv: boolean
   readonly selectedShell: string
+
+  /** Shared-computer committer picker settings, shown above the author settings. */
+  readonly committerSettings?: JSX.Element
 }
 
 const windowsShells: ReadonlyArray<SupportedHooksEnvShell> = [
@@ -206,6 +209,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
   private renderGitConfigAuthorInfo() {
     return (
       <>
+        {this.props.committerSettings}
         <h2 id="commit-identity-management">Commit name and email</h2>
         <RadioGroup<CommitIdentityMode>
           ariaLabelledBy="commit-identity-management"

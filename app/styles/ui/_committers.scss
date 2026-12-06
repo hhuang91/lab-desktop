@@ -1,0 +1,197 @@
+// Shared-computer committer picker: the avatar next to the commit summary,
+// its list of people, the line above the commit button, and its settings.
+
+.committer-picker-component {
+  // The popover is positioned relative to this element.
+  position: relative;
+  width: var(--text-field-height);
+  height: var(--text-field-height);
+  flex-shrink: 0;
+
+  .avatar-button {
+    // Override the default button styles, like the regular commit avatar.
+    overflow: inherit;
+    text-overflow: inherit;
+    white-space: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    padding: inherit;
+    border: none;
+    height: inherit;
+    width: 100%;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 50%;
+
+    .avatar-container,
+    .avatar {
+      flex-shrink: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .no-committer-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 1px dashed var(--commit-message-icon-warning-color);
+    color: var(--commit-message-icon-warning-color);
+    background-color: var(--box-alt-background-color);
+  }
+}
+
+.committer-picker-popover {
+  width: 300px;
+
+  h3 {
+    margin-top: 0;
+  }
+
+  .committer-list {
+    list-style: none;
+    margin: 0 0 var(--spacing) 0;
+    padding: 0;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .committer-option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: var(--spacing);
+    padding: var(--spacing-half);
+    border: none;
+    border-radius: var(--border-radius);
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--box-hover-background-color);
+    }
+
+    &.selected {
+      background-color: var(--box-selected-background-color);
+    }
+
+    .avatar-container,
+    .avatar {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .committer-details {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex-grow: 1;
+    }
+
+    .committer-name {
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .committer-name,
+    .committer-email {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .committer-email {
+      color: var(--text-secondary-color);
+      font-size: var(--font-size-sm);
+    }
+
+    .selected-check {
+      flex-shrink: 0;
+      color: var(--text-secondary-color);
+    }
+  }
+
+  .committer-picker-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing);
+  }
+}
+
+.committer-notice {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--spacing-half);
+  margin-top: var(--spacing-half);
+  padding: var(--spacing-half) var(--spacing);
+  border-radius: var(--border-radius);
+  background-color: var(--box-alt-background-color);
+  color: var(--text-secondary-color);
+
+  .notice-text {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    strong {
+      color: var(--text-color);
+    }
+  }
+
+  .notice-icon {
+    flex-shrink: 0;
+  }
+
+  &.nobody-chosen {
+    color: var(--text-color);
+
+    .notice-icon {
+      color: var(--commit-message-icon-warning-color);
+    }
+  }
+}
+
+.committer-settings {
+  margin-bottom: var(--spacing-double);
+
+  h3 {
+    margin-bottom: var(--spacing-half);
+  }
+
+  .committer-settings-list {
+    margin-bottom: var(--spacing);
+  }
+
+  .committer-settings-row-actions {
+    display: flex;
+    gap: var(--spacing-half);
+    flex-shrink: 0;
+  }
+
+  .committer-settings-add {
+    margin-bottom: var(--spacing);
+
+    .octicon {
+      margin-right: var(--spacing-half);
+    }
+  }
+
+  .committer-settings-empty {
+    color: var(--text-secondary-color);
+  }
+
+  .committer-settings-note {
+    margin-top: var(--spacing);
+    font-style: italic;
+  }
+}

@@ -18,6 +18,7 @@ import { coerceToString } from './coerce-to-string'
 import { pushTerminalChunk } from './push-terminal-chunk'
 import { IAccountIdentity } from '../../models/account'
 import { getManagedCommitEnvironment } from '../managed-commit-identity'
+import { isNoCommitterError, noCommitterErrorMessage } from '../committers'
 import {
   getRepositoryGitReadEnvironment,
   getRepositoryGitOperationPath,
@@ -266,7 +267,7 @@ export async function git(
     ...options,
     env: {
       ...(gitCommandNeedsIdentity(args)
-        ? getManagedCommitEnvironment(path, options?.env)
+        ? getManagedCommitEnvironment(path, options?.env, args)
         : {}),
       ...options?.env,
     },
@@ -374,6 +375,9 @@ export async function git(
         const gitErrorDescription =
           gitError !== null
             ? getDescriptionForError(gitError, coerceToString(result.stderr))
+            : !acceptableExitCode &&
+              isNoCommitterError(coerceToString(result.stderr))
+            ? noCommitterErrorMessage
             : null
         const gitResult = {
           ...result,

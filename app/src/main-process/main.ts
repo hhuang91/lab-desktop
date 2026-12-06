@@ -10,6 +10,7 @@ import {
   session,
   systemPreferences,
   nativeTheme,
+  powerMonitor,
 } from 'electron'
 import * as Fs from 'fs'
 
@@ -638,6 +639,14 @@ app.on('ready', () => {
    * An event sent by the renderer asking for the app's architecture
    */
   ipcMain.handle('get-app-architecture', async () => getArchitecture(app))
+
+  /**
+   * An event sent by the renderer asking how long the computer has gone
+   * without keyboard or mouse input, for the committer picker
+   */
+  ipcMain.handle('get-system-idle-time', async () =>
+    powerMonitor.getSystemIdleTime()
+  )
 
   /**
    * An event sent by the renderer asking for the app's path

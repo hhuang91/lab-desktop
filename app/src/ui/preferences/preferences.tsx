@@ -86,6 +86,10 @@ import {
   ICommitIdentitySettings,
   isValidManagedCommitIdentity,
 } from '../../lib/managed-commit-identity'
+import { getCommitterListError, ICommitterSettings } from '../../lib/committers'
+import { CommitterStore } from '../../lib/stores/committer-store'
+import { CommitterStoreContext } from '../committers/committer-store-context'
+import { CommitterSettings } from './committer-settings'
 
 interface IPreferencesProps {
   readonly commitIdentitySettings: ICommitIdentitySettings
@@ -203,6 +207,9 @@ interface IPreferencesState {
   readonly selectedTimeFormat?: TimeFormat
   readonly selectedNumberFormat?: INumberFormat
   readonly preferAbsoluteDates?: boolean
+
+  /** Unsaved committer picker settings; null when the app has no picker. */
+  readonly committerSettings: ICommitterSettings | null
 }
 
 /**
@@ -220,10 +227,20 @@ export class Preferences extends React.Component<
   IPreferencesProps,
   IPreferencesState
 > {
-  public constructor(props: IPreferencesProps) {
+  public static contextType = CommitterStoreContext
+
+  /**
+   * @param committerStore The value of CommitterStoreContext, which React
+   *                       passes to constructors of classes with a contextType.
+   */
+  public constructor(
+    props: IPreferencesProps,
+    committerStore?: CommitterStore | null
+  ) {
     super(props)
 
     this.state = {
+      committerSettings: committerStore?.getSettings() ?? null,
       commitIdentityMode: props.commitIdentitySettings.mode,
       manageExternalApplications:
         props.commitIdentitySettings.manageExternalApplications ?? false,
@@ -661,6 +678,14 @@ export class Preferences extends React.Component<
               selectedShell={
                 this.state.selectedGitHookEnvShell ?? defaultGitHookEnvShell
               }
+              committerSettings={
+                this.state.committerSettings === null ? undefined : (
+                  <CommitterSettings
+                    settings={this.state.committerSettings}
+                    onSettingsChanged={this.onCommitterSettingsChanged}
+                  />
+                )
+              }
             />
           </>
         )
@@ -1014,13 +1039,36 @@ export class Preferences extends React.Component<
     this.setState({ alwaysShowWorktreeList })
   }
 
+  private onCommitterSettingsChanged = (
+    committerSettings: ICommitterSettings
+  ) => {
+    this.setState({ committerSettings })
+  }
+
+  /** The committer picker settings to save, without rows left blank. */
+  private getCommitterSettingsToSave(): ICommitterSettings | null {
+    const settings = this.state.committerSettings
+    return settings === null
+      ? null
+      : {
+          ...settings,
+          committers: settings.committers.filter(
+            c => c.name.trim().length > 0 || c.email.trim().length > 0
+          ),
+        }
+  }
+
   private renderFooter() {
+    const committerSettings = this.getCommitterSettingsToSave()
     const hasDisabledError =
-      this.state.commitIdentityMode === 'git'
+      (this.state.commitIdentityMode === 'git'
         ? this.state.disallowedCharactersMessage != null
         : this.getManagedIdentities().some(
             identity => !isValidManagedCommitIdentity(identity)
-          )
+          )) ||
+      (committerSettings !== null &&
+        committerSettings.enabled &&
+        getCommitterListError(committerSettings.committers) !== undefined)
 
     return (
       <DialogFooter>
@@ -1157,6 +1205,12 @@ export class Preferences extends React.Component<
         if (this.state.selectedGitHookEnvShell !== undefined) {
           setGitHookEnvShell(this.state.selectedGitHookEnvShell)
         }
+      }
+
+      const committerSettings = this.getCommitterSettingsToSave()
+      const committerStore = this.context as CommitterStore | null
+      if (committerSettings !== null && committerStore !== null) {
+        committerStore.updateSettings(committerSettings)
       }
     } catch (e) {
       if (isConfigFileLockError(e)) {

@@ -5,6 +5,7 @@ import {
   BrowserWindow,
   autoUpdater,
   nativeTheme,
+  powerMonitor,
 } from 'electron'
 import { shell } from '../lib/app-shell'
 import { Emitter, Disposable } from 'event-kit'
@@ -204,6 +205,20 @@ export class AppWindow {
     this.window.on('blur', () =>
       ipcWebContents.send(this.window.webContents, 'blur')
     )
+
+    // Lets the committer picker forget who's committing when someone walks
+    // away from a shared computer.
+    const onWorkstationLocked = () => {
+      if (!this.window.isDestroyed()) {
+        ipcWebContents.send(this.window.webContents, 'workstation-locked')
+      }
+    }
+    powerMonitor.on('lock-screen', onWorkstationLocked)
+    powerMonitor.on('suspend', onWorkstationLocked)
+    this.window.once('closed', () => {
+      powerMonitor.removeListener('lock-screen', onWorkstationLocked)
+      powerMonitor.removeListener('suspend', onWorkstationLocked)
+    })
 
     registerWindowStateChangedEvents(this.window)
 

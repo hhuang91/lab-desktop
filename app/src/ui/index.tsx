@@ -4,6 +4,9 @@ import * as React from 'react'
 import * as ReactDOM from 'react-dom'
 import * as Path from 'path'
 import { setCommitIdentityProvider } from '../lib/managed-commit-identity'
+import { setCommitterStateProvider } from '../lib/committers'
+import { CommitterStore } from '../lib/stores/committer-store'
+import { CommitterStoreContext } from './committers/committer-store-context'
 import { App } from './app'
 import { API } from '../lib/api'
 import { installAuthenticatedImageTokenHandler } from '../lib/authenticated-image-token-handler'
@@ -48,7 +51,11 @@ import {
 } from '../lib/databases'
 import { shellNeedsPatching, updateEnvironmentForProcess } from '../lib/shell'
 import { installDevGlobals } from './install-globals'
-import { reportUncaughtException, sendErrorReport } from './main-process-proxy'
+import {
+  getSystemIdleTime,
+  reportUncaughtException,
+  sendErrorReport,
+} from './main-process-proxy'
 import { getOS } from '../lib/get-os'
 import {
   enableSourceMaps,
@@ -327,6 +334,11 @@ setCommitIdentityProvider(path =>
   appStore.getManagedCommitIdentityForPath(path)
 )
 
+// Shared-computer committer picker: who's committing overrides the managed
+// identity and Git configuration for every command that writes commits.
+const committerStore = new CommitterStore(localStorage, getSystemIdleTime)
+setCommitterStateProvider(() => committerStore.getState())
+
 appStore.onDidUpdate(state => {
   currentState = state
 })
@@ -387,6 +399,8 @@ ipcRenderer.on('blur', () => {
   dispatcher.setAppFocusState(false)
 })
 
+ipcRenderer.on('workstation-locked', () => committerStore.onWorkstationLocked())
+
 ipcRenderer.on('url-action', (_, action) =>
   dispatcher
     .dispatchURLAction(action)
@@ -423,15 +437,17 @@ ipcRenderer.on('cli-action', (_, action) =>
 })(Grid.defaultProps, Grid.propTypes)
 
 ReactDOM.render(
-  <App
-    dispatcher={dispatcher}
-    appStore={appStore}
-    repositoryStateManager={repositoryStateManager}
-    issuesStore={issuesStore}
-    gitHubUserStore={gitHubUserStore}
-    aheadBehindStore={aheadBehindStore}
-    notificationsDebugStore={notificationsDebugStore}
-    startTime={startTime}
-  />,
+  <CommitterStoreContext.Provider value={committerStore}>
+    <App
+      dispatcher={dispatcher}
+      appStore={appStore}
+      repositoryStateManager={repositoryStateManager}
+      issuesStore={issuesStore}
+      gitHubUserStore={gitHubUserStore}
+      aheadBehindStore={aheadBehindStore}
+      notificationsDebugStore={notificationsDebugStore}
+      startTime={startTime}
+    />
+  </CommitterStoreContext.Provider>,
   document.getElementById('desktop-app-container')!
 )
