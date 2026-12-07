@@ -115,7 +115,13 @@ function packageWindows() {
     options.remoteReleases = url.toString()
   }
 
-  if (isGitHubActions() && isPublishable()) {
+  // GitHub signs its own release builds. This fork has no code-signing
+  // certificate, so its release workflow sets DESKTOP_UNSIGNED_INSTALLER.
+  if (
+    isGitHubActions() &&
+    isPublishable() &&
+    process.env.DESKTOP_UNSIGNED_INSTALLER !== 'true'
+  ) {
     assertNonNullable(process.env.RUNNER_TEMP, 'Missing RUNNER_TEMP env var')
 
     const acsPath = join(process.env.RUNNER_TEMP, 'acs')

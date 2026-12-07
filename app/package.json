@@ -3,7 +3,7 @@
   "productName": "Lab Desktop",
   "bundleID": "org.example.LabDesktop",
   "companyName": "Lab Desktop contributors",
-  "version": "3.7.3-beta1",
+  "version": "3.7.3-lab001",
   "main": "./main.js",
   "repository": {
     "type": "git",

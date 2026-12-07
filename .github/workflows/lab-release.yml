@@ -1,0 +1,129 @@
+# Builds Lab Desktop's Windows installers on a GitHub runner and publishes
+# them as a GitHub release. See "Versions and releases" in FORK.md.
+#
+# - Pushing a tag named after the version in app/package.json, like
+#   v3.7.3-lab001, builds that tag and publishes a release with its installers.
+# - Running it from the Actions tab with a tag does the same for that tag.
+#   Without a tag, it builds the chosen branch as a test and attaches the
+#   installers to the run instead of publishing them.
+#
+# The installers aren't code-signed. Signing in uses GitHub Desktop's
+# development OAuth app unless the repository has DESKTOP_OAUTH_CLIENT_ID and
+# DESKTOP_OAUTH_CLIENT_SECRET secrets.
+name: Lab Desktop release
+
+on:
+  push:
+    tags:
+      - 'v*-lab*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description:
+          'Tag to build and publish, like v3.7.3-lab001. Leave empty to build
+          the chosen branch as a test without publishing.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows installers
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      # Pushed tags and tags chosen by hand are published; anything else is a
+      # test build.
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+      RELEASE_CHANNEL: production
+      DESKTOP_UNSIGNED_INSTALLER: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref:
+            ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref
+            }}
+          submodules: recursive
+
+      - name: Check the version
+        shell: pwsh
+        run: |
+          $version = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          # X.Y.Z is the GitHub Desktop release the fork is based on and NNN
+          # numbers lab releases. Three digits keep the Windows installer's
+          # text comparison in numeric order.
+          if ($version -cnotmatch '^\d+\.\d+\.\d+-lab\d{3}$') {
+            throw "app/package.json has version $version, but lab versions look like 3.7.3-lab001. See FORK.md."
+          }
+          if ($env:TAG -and $env:TAG -cne "v$version") {
+            throw "The tag $env:TAG doesn't match app/package.json's version $version."
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "NODE_VERSION=$((Get-Content .nvmrc -Raw).Trim().TrimStart('v'))" >> $env:GITHUB_ENV
+
+      - uses: ./.github/actions/setup-ci-environment
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          arch: x64
+
+      - name: Test the fork's features
+        run: >-
+          node script/test.mjs app/test/unit/committers-test.ts
+          app/test/unit/git/committers-test.ts app/test/unit/oauth-pkce-test.ts
+          app/test/unit/oauth-authentication-test.ts
+
+      - name: Build the app
+        run: npm run build:prod
+        env:
+          DESKTOP_OAUTH_CLIENT_ID: ${{ secrets.DESKTOP_OAUTH_CLIENT_ID }}
+          DESKTOP_OAUTH_CLIENT_SECRET:
+            ${{ secrets.DESKTOP_OAUTH_CLIENT_SECRET }}
+          npm_config_arch: x64
+          TARGET_ARCH: x64
+
+      - name: Make the installers
+        run: npm run package
+        env:
+          npm_config_arch: x64
+
+      - name: Attach the installers to this run
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: LabDesktop-${{ env.VERSION }}-windows-x64
+          path: |
+            dist/LabDesktopSetup-x64.exe
+            dist/LabDesktopSetup-x64.msi
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: env.TAG != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = 'dist/LabDesktopSetup-x64.exe', 'dist/LabDesktopSetup-x64.msi'
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # Running again for a tag replaces its installers.
+            gh release upload $env:TAG @assets --clobber
+          } else {
+            $notes = @(
+              "Lab Desktop $env:VERSION, a fork of GitHub Desktop for computers that several people share. See [FORK.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:TAG/FORK.md) for what's different."
+              ''
+              'To install it on Windows, run `LabDesktopSetup-x64.exe`. It isn''t code-signed, so Windows asks you to confirm first. `LabDesktopSetup-x64.msi` installs it for every user of a computer.'
+            ) -join "`n"
+            gh release create $env:TAG @assets --verify-tag --title "Lab Desktop $env:VERSION" --notes $notes
+          }
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
