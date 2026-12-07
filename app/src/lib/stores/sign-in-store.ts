@@ -20,8 +20,9 @@ import { IOAuthAction } from '../parse-app-url'
 import { shell } from '../app-shell'
 import noop from 'lodash/noop'
 import { AccountsStore } from './accounts-store'
-import { isGHES } from '../endpoint-capabilities'
+import { isGHES, supportsOAuthPKCE } from '../endpoint-capabilities'
 import { exchangeOAuthToken } from '../oauth-token'
+import { createCodeVerifier, getCodeChallenge } from '../oauth-pkce'
 import { shouldRequestShortLivedTokens } from '../short-lived-token-rollout'
 
 /**
@@ -144,6 +145,14 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
   private state: SignInState | null = null
   private resolvingOAuthState: string | undefined
 
+  /**
+   * The PKCE verifier for the browser sign-in with this OAuth state. It's
+   * kept here rather than in the published state, like other credentials.
+   */
+  private codeVerifier:
+    | { readonly state: string; readonly verifier: string }
+    | undefined
+
   private accounts: ReadonlyArray<Account> = []
 
   public constructor(private readonly accountStore: AccountsStore) {
@@ -198,6 +207,7 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
    */
   public reset() {
     const currentState = this.state
+    this.codeVerifier = undefined
     this.setState(null)
 
     if (currentState?.kind === SignInStep.Authentication) {
@@ -274,6 +284,13 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
     }
 
     const csrfToken = crypto.randomUUID()
+    const codeVerifier = supportsOAuthPKCE(currentState.endpoint)
+      ? createCodeVerifier()
+      : undefined
+    this.codeVerifier =
+      codeVerifier === undefined
+        ? undefined
+        : { state: csrfToken, verifier: codeVerifier }
 
     new Promise<Account>((resolve, reject) => {
       const { endpoint, resultCallback } = currentState
@@ -304,7 +321,10 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
           endpoint,
           csrfToken,
           currentState.expectedLogin,
-          shortLived
+          shortLived,
+          codeVerifier === undefined
+            ? undefined
+            : getCodeChallenge(codeVerifier)
         )
       )
     })
@@ -373,10 +393,15 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
       this.state?.kind === SignInStep.Authentication &&
       this.state.oauthState === oauthState
     let unpublishedToken: string | undefined
+    const codeVerifier =
+      this.codeVerifier?.state === oauthState.state
+        ? this.codeVerifier.verifier
+        : undefined
     try {
       const credential = await exchangeOAuthToken(
         getHTMLURL(endpoint),
-        action.code
+        action.code,
+        codeVerifier
       )
       unpublishedToken = credential.accessToken
       if (!isSignInAttemptActive()) {
@@ -415,6 +440,10 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
     } finally {
       if (this.resolvingOAuthState === oauthState.state) {
         this.resolvingOAuthState = undefined
+      }
+      // Authorization codes are single-use, so neither is its verifier.
+      if (this.codeVerifier?.state === oauthState.state) {
+        this.codeVerifier = undefined
       }
       if (unpublishedToken !== undefined) {
         void this.accountStore.revokeUnusedToken({

@@ -8,6 +8,7 @@ import {
   getHTMLURL,
 } from '../../src/lib/api'
 import { exchangeOAuthToken } from '../../src/lib/oauth-token'
+import { getCodeChallenge } from '../../src/lib/oauth-pkce'
 import { shell } from '../../src/lib/app-shell'
 import { AccountsStore } from '../../src/lib/stores/accounts-store'
 import {
@@ -229,8 +230,39 @@ describe('OAuth API integration', () => {
             : ['repo', 'user', 'workflow']
         )
         assert.strictEqual(url.hostname, htmlHost)
+        assert.strictEqual(url.searchParams.get('code_challenge'), null)
+        assert.strictEqual(url.searchParams.get('code_challenge_method'), null)
       })
     }
+  }
+
+  it('adds an S256 PKCE challenge when one is given', () => {
+    const url = new URL(
+      getOAuthAuthorizationURL(endpoint, 'csrf-state', undefined, false, 'abc')
+    )
+    assert.strictEqual(url.searchParams.get('code_challenge'), 'abc')
+    assert.strictEqual(url.searchParams.get('code_challenge_method'), 'S256')
+  })
+
+  for (const codeVerifier of [undefined, 'pkce-verifier']) {
+    it(`sends ${
+      codeVerifier === undefined ? 'no' : 'the'
+    } PKCE verifier when exchanging a code`, async t => {
+      const fetchMock = t.mock.method(globalThis, 'fetch', async () =>
+        Response.json(oauthResponse)
+      )
+      await exchangeOAuthToken(
+        'https://github.com',
+        'browser-code',
+        codeVerifier
+      )
+      const init = fetchMock.mock.calls[0].arguments[1]
+      assert.ok(typeof init?.body === 'string')
+      const body = JSON.parse(init.body)
+      assert.strictEqual(body.code, 'browser-code')
+      assert.strictEqual(body.code_verifier, codeVerifier)
+      assert.strictEqual('code_verifier' in body, codeVerifier !== undefined)
+    })
   }
 
   it('exchanges against the HTML endpoint and retains all credential metadata', async t => {
@@ -437,6 +469,37 @@ describe('OAuth sign-in integration', { timeout: 10_000 }, () => {
       )
     })
   }
+
+  it('redeems the code with the verifier behind the PKCE challenge it sent', async t => {
+    const harness = await createAuthentication(t)
+    const path = harness.openExternal.mock.calls[0].arguments[0]
+    assert.ok(path)
+    const url = new URL(path)
+    assert.strictEqual(url.searchParams.get('code_challenge_method'), 'S256')
+    const challenge = url.searchParams.get('code_challenge')
+    assert.ok(challenge)
+
+    await harness.signInStore.resolveOAuthRequest(harness.action)
+
+    const exchange = harness.fetchMock.mock.calls.find(
+      call =>
+        new URL(String(call.arguments[0])).pathname ===
+        '/login/oauth/access_token'
+    )
+    assert.ok(exchange)
+    const body = exchange.arguments[1]?.body
+    assert.ok(typeof body === 'string')
+    const { code, code_verifier: verifier } = JSON.parse(body)
+    assert.strictEqual(code, harness.action.code)
+    assert.ok(typeof verifier === 'string')
+    assert.strictEqual(getCodeChallenge(verifier), challenge)
+    await setImmediate()
+    assert.deepStrictEqual(harness.results, [
+      { kind: 'success', account: harness.authenticated[0] },
+    ])
+    // Like other credentials, the verifier never reaches the published state.
+    assert.ok(harness.stateSnapshots.every(s => !s.includes(verifier)))
+  })
 
   it('opens legacy sign-in when Central is unavailable', async t => {
     const harness = await createAuthentication(t, {

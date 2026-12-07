@@ -2421,7 +2421,8 @@ export function getOAuthAuthorizationURL(
   endpoint: string,
   state: string,
   login: string | undefined,
-  shortLived: boolean
+  shortLived: boolean,
+  codeChallenge?: string
 ): string {
   const urlBase = getHTMLURL(endpoint)
   const scope = encodeURIComponent(
@@ -2436,9 +2437,16 @@ export function getOAuthAuthorizationURL(
     login === undefined
       ? '&prompt=select_account'
       : `&login=${encodeURIComponent(login)}&allow_signup=false`
+  // With PKCE, redeeming the code needs the verifier this challenge hashes.
+  const pkceParameters =
+    codeChallenge === undefined
+      ? ''
+      : `&code_challenge=${encodeURIComponent(
+          codeChallenge
+        )}&code_challenge_method=S256`
 
   return new window.URL(
-    `/login/oauth/authorize?client_id=${ClientID}&scope=${scope}&state=${state}${accountParameters}`,
+    `/login/oauth/authorize?client_id=${ClientID}&scope=${scope}&state=${state}${accountParameters}${pkceParameters}`,
     urlBase
   ).toString()
 }

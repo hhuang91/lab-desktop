@@ -76,6 +76,11 @@ accounts, which this version of Desktop also supports.
 - **No automatic updates**: GitHub's update feed would replace this fork
   with GitHub Desktop, so builds don't check for updates. To use an update
   feed of your own, set `DESKTOP_UPDATES_URL` when building.
+- **PKCE for signing in**: signing in to GitHub.com or GHE.com sends only a
+  hash of a one-time verifier, and redeeming the authorization code needs
+  the verifier itself, which never leaves the app (RFC 7636). An
+  intercepted code is useless even though the development app's secret is
+  public. Signing in to GitHub Enterprise Server works as before.
 - **No usage data**: GitHub Desktop sends usage stats to GitHub's telemetry
   service. This fork sends them only if you set `DESKTOP_USAGE_STATS_ENDPOINT`
   when building, the same way upstream already handles error reports

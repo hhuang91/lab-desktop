@@ -158,4 +158,10 @@ export const supportsRetrieveActionWorkflowByCheckSuiteId = endpointSatisfies({
 
 export const supportsAliveSessions = endpointSatisfies({ dotcom: true })
 
+/**
+ * Whether browser sign-in uses PKCE. GitHub.com and GHE.com accept it; GitHub
+ * Enterprise Server is left out until the first release that does is known.
+ */
+export const supportsOAuthPKCE = endpointSatisfies({ dotcom: true })
+
 export const supportsRepoRules = endpointSatisfies({ dotcom: true })
